@@ -1,0 +1,122 @@
+version: '3.9'
+
+services:
+  # Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: techypark-postgres
+    environment:
+      POSTGRES_DB: techypark
+      POSTGRES_USER: techypark
+      POSTGRES_PASSWORD: localpassword123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U techypark"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Cache
+  redis:
+    image: redis:7-alpine
+    container_name: techypark-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: techypark-backend
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://techypark:localpassword123@postgres:5432/techypark
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-dev-secret
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Frontend Dashboard
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: techypark-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  # WordPress Instance
+  wordpress:
+    image: wordpress:6.4-php8.2-apache
+    container_name: techypark-wordpress
+    environment:
+      WORDPRESS_DB_HOST: postgres
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: techypark
+      WORDPRESS_DB_PASSWORD: localpassword123
+    volumes:
+      - wordpress_data:/var/www/html
+    ports:
+      - "8080:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # phpMyAdmin (Development only)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: techypark-phpmyadmin
+    environment:
+      PMA_HOST: postgres
+      PMA_PORT: 5432
+      PMA_USER: techypark
+      PMA_PASSWORD: localpassword123
+    ports:
+      - "8081:80"
+    depends_on:
+      - postgres
+
+  # Mailhog (Email testing)
+  mailhog:
+    image: mailhog/mailhog
+    container_name: techypark-mailhog
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+
+volumes:
+  postgres_data:
+  redis_data:
+  wordpress_data:
+
+networks:
+  default:
+    name: techypark-network

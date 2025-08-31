@@ -1,0 +1,61 @@
+{
+  "name": "techypark-engine-ai",
+  "version": "2.0.0",
+  "private": true,
+  "description": "AI-Powered WordPress Hosting Platform",
+  "author": "TechyPark <dev@techypark.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/TechyPark/engine.techypark.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TechyPark/engine.techypark.ai.git"
+  },
+  "workspaces": [
+    "backend",
+    "frontend",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,md,json}\"",
+    "prepare": "husky install",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "k8s:deploy": "kubectl apply -k kubernetes/overlays/production",
+    "k8s:delete": "kubectl delete -k kubernetes/overlays/production",
+    "terraform:init": "cd infrastructure/terraform && terraform init",
+    "terraform:plan": "cd infrastructure/terraform && terraform plan",
+    "terraform:apply": "cd infrastructure/terraform && terraform apply",
+    "deploy": "npm run build && npm run docker:build && ./scripts/deployment/deploy.sh"
+  },
+  "devDependencies": {
+    "turbo": "^1.11.2",
+    "prettier": "^3.1.1",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.3",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "@commitlint/cli": "^18.4.3",
+    "@commitlint/config-conventional": "^18.4.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{md,json}": [
+      "prettier --write"
+    ]
+  }
+}
